@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rutas Migratorias - Post Segunda Guerra Mundial</title>
+
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<style>
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+#map {
+  height: 100%;
+  width: 100%;
+}
+
+/* Panel flotante dentro del mapa */
+#panel {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  background: rgba(220, 180, 255, 0.95);
+  padding: 15px;
+  border-radius: 12px;
+  box-shadow: 0 0 15px rgba(0,0,0,0.3);
+  width: 320px;
+  z-index: 1000;
+}
+h2 {
+  font-size: 18px;
+  color: #3b0069;
+  margin-bottom: 10px;
+  text-align: center;
+}
+select, button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #bbb;
+  font-size: 14px;
+}
+button {
+  background-color: #6a0dad;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 10px;
+}
+button:hover {
+  background-color: #4b0082;
+}
+#resultado {
+  margin-top: 12px;
+  font-size: 14px;
+  background: #f7f9fa;
+  border-radius: 6px;
+  padding: 10px;
+}
+</style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<div id="panel">
+  <h2>🌍 Rutas Migratorias<br>Post Segunda Guerra Mundial</h2>
+  <label for="origen">País de Origen (Europa):</label>
+  <select id="origen">
+    <option value="">-- Selecciona --</option>
+    <option value="alemania">Alemania 🇩🇪</option>
+    <option value="polonia">Polonia 🇵🇱</option>
+    <option value="italia">Italia 🇮🇹</option>
+    <option value="grecia">Grecia 🇬🇷</option>
+    <option value="españa">España 🇪🇸</option>
+    <option value="portugal">Portugal 🇵🇹</option>
+    <option value="ussr">URSS 🇷🇺</option>
+  </select>
+
+  <label for="destino">País de Destino:</label>
+  <select id="destino">
+    <option value="">-- Selecciona --</option>
+    <option value="eeuu">Estados Unidos 🇺🇸</option>
+    <option value="canadá">Canadá 🇨🇦</option>
+    <option value="argentina">Argentina 🇦🇷</option>
+    <option value="brasil">Brasil 🇧🇷</option>
+    <option value="paraguay">Paraguay 🇵🇾</option>
+    <option value="australia">Australia 🇦🇺</option>
+    <option value="venezuela">Venezuela 🇻🇪</option>
+    <option value="méxico">México 🇲🇽</option>
+    <option value="francia">Francia 🇫🇷</option>
+    <option value="reino unido">Reino Unido 🇬🇧</option>
+    <option value="bélgica">Bélgica 🇧🇪</option>
+  </select>
+
+  <button onclick="calcularRuta()">Calcular Ruta</button>
+  <div id="resultado"></div>
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+// Coordenadas de los países
+const paises = {
+  "alemania": {lat: 52.52, lon: 13.405},
+  "polonia": {lat: 52.2297, lon: 21.0122},
+  "italia": {lat: 41.9028, lon: 12.4964},
+  "grecia": {lat: 37.9838, lon: 23.7275},
+  "españa": {lat: 40.4168, lon: -3.7038},
+  "portugal": {lat: 38.7223, lon: -9.1393},
+  "ussr": {lat: 55.7558, lon: 37.6176},
+  "eeuu": {lat: 38.895, lon: -77.036},
+  "canadá": {lat: 45.4215, lon: -75.6992},
+  "argentina": {lat: -34.6037, lon: -58.3816},
+  "brasil": {lat: -15.7939, lon: -47.8828},
+  "paraguay": {lat: -25.2637, lon: -57.5759},
+  "australia": {lat: -35.2809, lon: 149.13},
+  "venezuela": {lat: 10.4806, lon: -66.9036},
+  "méxico": {lat: 19.4326, lon: -99.1332},
+  "francia": {lat: 48.8566, lon: 2.3522},
+  "reino unido": {lat: 51.5074, lon: -0.1278},
+  "bélgica": {lat: 50.8503, lon: 4.3517}
+};
+
+// Motivos históricos post Segunda Guerra Mundial
+const motivos = {
+  "alemania": "Tras la derrota, Alemania quedó devastada, dividida y con millones de desplazados buscando reconstruir sus vidas fuera del país.",
+  "polonia": "Después de los cambios fronterizos y el control soviético, millones de polacos emigraron hacia Occidente o América.",
+  "italia": "La pobreza y la destrucción bélica impulsaron una gran ola de migración hacia América y Australia.",
+  "grecia": "Sufrió una guerra civil (1946–1949) que forzó a miles a huir de la represión política y la miseria.",
+  "españa": "El franquismo y las duras condiciones económicas empujaron a muchos a emigrar buscando libertad y empleo.",
+  "portugal": "La dictadura y la pobreza rural llevaron a miles a buscar mejores oportunidades en América y Europa.",
+  "ussr": "Millones huyeron del régimen comunista, deportaciones y hambrunas posteriores a la guerra.",
+
+  "eeuu": "Recibió a refugiados europeos y científicos desplazados; representaba libertad y prosperidad.",
+  "canadá": "Aceptó a miles de refugiados y familias europeas para poblar su territorio y fortalecer su economía.",
+  "argentina": "Buscaba inmigrantes europeos para impulsar la industria y la agricultura en la posguerra.",
+  "brasil": "Promovió la inmigración europea para desarrollar regiones agrícolas e industriales.",
+  "paraguay": "Ofrecía tierras baratas y oportunidades agrícolas a migrantes europeos.",
+  "australia": "Implementó programas de inmigración masiva para crecer tras la guerra.",
+  "venezuela": "Vivía un auge petrolero y necesitaba mano de obra especializada y obrera.",
+  "méxico": "Ofreció refugio político y nuevas oportunidades laborales a europeos desplazados.",
+  "francia": "Tras la ocupación nazi, necesitó reconstruirse e incorporó obreros europeos.",
+  "reino unido": "Requirió trabajadores extranjeros para su reconstrucción y expansión industrial.",
+  "bélgica": "Atrajo inmigrantes para reactivar sus minas y reconstruir el país tras la ocupación alemana."
+};
+
+// Inicializar mapa desplazable
+const map = L.map('map', {
+  worldCopyJump: true,
+  zoomControl: true,
+  scrollWheelZoom: true
+}).setView([20, 0], 2);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap contributors'
+}).addTo(map);
+
+let marcador1, marcador2, ruta;
+
+// Íconos visibles para los puntos
+const iconOrigen = L.divIcon({
+  html: '<div style="background-color:#007bff;width:16px;height:16px;border-radius:50%;border:2px solid white;"></div>',
+  className: ''
+});
+const iconDestino = L.divIcon({
+  html: '<div style="background-color:#8e24aa;width:16px;height:16px;border-radius:50%;border:2px solid white;"></div>',
+  className: ''
+});
+
+// Fórmula de distancia
+function distanciaKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+
+function calcularRuta() {
+  const origen = document.getElementById("origen").value;
+  const destino = document.getElementById("destino").value;
+  const res = document.getElementById("resultado");
+
+  if (!origen || !destino) {
+    res.innerHTML = "⚠️ Selecciona ambos países.";
+    return;
+  }
+
+  const p1 = paises[origen];
+  const p2 = paises[destino];
+  const dist = distanciaKm(p1.lat, p1.lon, p2.lat, p2.lon);
+  const caminando = dist / 5;
+  const tren = dist / 80;
+  const barco = dist / 30;
+
+  res.innerHTML = `
+    <strong>${origen.toUpperCase()}</strong> → <strong>${destino.toUpperCase()}</strong><br><br>
+    🌐 <b>Distancia:</b> ${dist.toFixed(1)} km<br>
+    🚶‍♂️ Caminando: ${(caminando/24).toFixed(1)} días<br>
+    🚂 En tren: ${tren.toFixed(1)} h<br>
+    🚢 En barco: ${barco.toFixed(1)} h
+  `;
+
+  if (marcador1) map.removeLayer(marcador1);
+  if (marcador2) map.removeLayer(marcador2);
+  if (ruta) map.removeLayer(ruta);
+
+  marcador1 = L.marker([p1.lat, p1.lon], {icon: iconOrigen})
+    .addTo(map)
+    .bindPopup(`<b>${origen.toUpperCase()}</b><br>${motivos[origen]}`);
+
+  marcador2 = L.marker([p2.lat, p2.lon], {icon: iconDestino})
+    .addTo(map)
+    .bindPopup(`<b>${destino.toUpperCase()}</b><br>${motivos[destino]}`);
+
+  ruta = L.polyline([[p1.lat, p1.lon], [p2.lat, p2.lon]], {color: '#8e24aa', weight: 3}).addTo(map);
+  map.fitBounds(ruta.getBounds(), {padding: [80, 80]});
+
+  marcador1.openPopup();
+  setTimeout(() => marcador2.openPopup(), 2500);
+}
+</script>
+
+</body>
+</html>
